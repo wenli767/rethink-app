@@ -1,6 +1,6 @@
 # Rethink UI Fork — Project Charter
 
-**Status:** Initial charter · 2026-12-26  
+**Status:** Independent fork and upstream design proposal · 2026-12-27  
 **Repository:** wenli767/rethink-app  
 **Upstream:** celzero/rethink-app  
 **Project focus:** Android UI and user experience, not a replacement networking engine.
@@ -9,6 +9,14 @@
 Make RethinkDNS understandable, reliable to operate, and visually intuitive without sacrificing its unusually powerful firewall, DNS, VPN/proxy, and network controls.
 
 Preserve the upstream application's working capabilities while improving how users discover, understand, configure, and diagnose them. This is an independently maintained UI-focused fork, not an official RethinkDNS release.
+
+## Independent fork and upstream proposal
+
+The [interactive prototype](https://github.com/wenli767/rethink-ui-prototype) owns design experiments and comparison with its approved [v0.1.0 baseline](https://github.com/wenli767/rethink-ui-prototype/releases/tag/v0.1.0). This repository owns native Android implementation and device validation. A prototype release does not establish Android parity.
+
+Keep the fork independently usable. Offer improvements to [celzero/rethink-app](https://github.com/celzero/rethink-app) in small, reviewable pieces, even if the maintainers only want some of the design. Favor existing Compose and Material conventions. Once the design is convincing, seek feedback before investing heavily in Android changes. A maintainer declining a proposal does not block independent work.
+
+With owner approval, share a versioned, interactive comparison and a concise account of the user problem, observed steps, tradeoffs and retained capabilities. Follow the [upstream development guidance](https://github.com/celzero/rethink-app#development). Check existing issues, discuss feature work in an open issue first, and reference it in each upstream commit. Keep fork branding, build differences and unrelated work out of proposed patches. The owner authorizes publication and upstream contact separately.
 
 ## Governing principles
 

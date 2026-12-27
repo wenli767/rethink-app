@@ -1,7 +1,7 @@
 # Rethink UI/UX Redesign — Development Plan
 
-**Status:** Proposed implementation roadmap; no implementation completed  
-**Date:** 2026-12-26  
+**Status:** Interactive prototyping underway. Native Android changes pending.  
+**Date:** 2026-12-27  
 **Repository:** wenli767/rethink-app (current main inspected)  
 **Authority:** [CHARTER.md](CHARTER.md)
 
@@ -12,6 +12,13 @@ Redesign **the entire Android UI/UX**, not just Home, while retaining the existi
 **Verified starting point:** This fork already includes Compose code under app/src/main/java/com/celzero/bravedns/ui/compose/ (including home/HomeContent.kt, home/HomePresentation.kt, RethinkTheme.kt, DNS, blocklists, app details, and network settings). HomeScreenFragment.kt still orchestrates considerable app/controller logic; BraveVPNService.kt and the network stack are separate. The Gradle build already declares full and tv variants. Do **not** plan as though the app were XML-only or assume a new flavor is needed.
 
 **Unverified at plan creation:** A successful local build, how every current screen behaves on-device, compatibility of a separately signed fork with RPN purchases, and the reproducibility/root causes of reported UX and WireGuard problems.
+
+### Prototype and contribution sequence
+
+1. Iterate in [rethink-ui-prototype](https://github.com/wenli767/rethink-ui-prototype/blob/main/UI_UX_REDESIGN_PLAN.md). Use the accepted v0.1.0 simulation as a control. The first experiment is the v1.5 Home activity list and graph. Review it with the owner before translating it into Kotlin.
+2. Measure identical tasks in both versions, starting with finding a blocked app, tracing a DNS decision and undoing a temporary exception. Record the starting state, taps, errors and return path. Identify any simulated behavior that needs Android support.
+3. When ready and approved, publish a GitHub Pages comparison with a version switch, matched fictional data and separate saved state. Link it from one focused [upstream issue](https://github.com/celzero/rethink-app/issues) after checking for duplicates. Explain the problem and ask which improvements the maintainers would consider. Keep the proposal usable without an APK. No automatic screenshot publication is needed.
+4. Use feedback to choose the first native slice. Verify available state and APIs first, especially time windows and temporary blocks. Keep fork-specific choices independent. For contributions, branch from current upstream, reference the open issue in every commit and submit one agreed change per pull request with targeted device evidence. Track decisions here, including any changes retained only in the fork.
 
 ## 2. Non-negotiable constraints
 
@@ -65,7 +72,7 @@ These are evaluation scenarios derived from observed user tasks, not a claim tha
 
 | Stage | Work | Completion evidence |
 |---|---|---|
-| 0. Baseline | Build the current fork unchanged. Capture real screenshots, screen route map, feature inventory, behavior of DNS/firewall/WireGuard and app settings. Identify the actual build/dependency blockers. | Reproducible debug build or an explicitly documented blocker; comparison baseline established. |
+| 0. Baseline | Build the current fork unchanged. Use existing Android references and document the route map, feature inventory and behavior of DNS/firewall/WireGuard and app settings. Identify the actual build/dependency blockers. | Reproducible debug build or an explicitly documented blocker; comparison baseline established. |
 | 1. Whole-app UX audit | Review each active screen and task end-to-end, including tablet layouts, dialogs, errors, scrolling, back behavior, access to logs, and settings discoverability. Separate defects from preferences; prioritize consequential failures. | One consolidated, prioritized issue inventory and functionality-parity checklist. |
 | 2. Interaction/design system | Prototype distinct structured layout patterns, test density and information hierarchy, and specify visual state meanings, screen transitions, and shared components. Use actual app data or clearly labeled illustrative data. | Approved design direction; no speculative visual-only implementation. |
 | 3. Operational shell | Build the home/nav structure with trustworthy VPN/DNS/firewall/network summaries and direct entry points. Reuse existing actions and retained screens. | Start/stop, status accuracy, back navigation, and critical routes demonstrated on-device. |
@@ -89,7 +96,7 @@ Track each current capability as **unchanged / redesigned-and-verified / retaine
 
 ## 7. Validation strategy (proportionate)
 
-At each stage, compile the affected Android variant and execute a few representative real-device workflows. Keep automated checks focused on high-risk state transitions (running vs. failing tunnel, DNS unreachable, blocked vs. allowed, policy exception scope), navigation, and state persistence. Use screenshots to compare compact phone and tablet layouts, plus a text-scaling and TalkBack pass before release.
+At each stage, compile the affected Android variant and execute a few representative real-device workflows. Keep automated checks focused on high-risk state transitions (running vs. failing tunnel, DNS unreachable, blocked vs. allowed, policy exception scope), navigation, and state persistence. Inspect compact phone and tablet layouts on device and check text scaling and TalkBack before release.
 
 Do not require tests unrelated to the changed code. Do not treat a green build or an attractive mockup as proof that networking behavior was preserved.
 
@@ -103,8 +110,8 @@ Do not require tests unrelated to the changed code. Do not treat a green build o
 - Keep Apache-2.0 notices, third-party licenses, and attribution. Do not imply the fork is the official app.
 - Verify builds, install paths, and service entitlements instead of assuming upstream store subscriptions or RPN purchase flows carry over.
 
-## 9. First implementation decision
+## 9. Next decision
 
-**Start with Stage 0 and Stage 1, not a full home-screen rewrite.** Build the fork and audit the current Compose implementation and user workflows before approving final mockups or changing code. The first engineering milestone is **a usable, accurate shell using the real Rethink state and retaining all current function routes**.
+Review the Home prototype against the accepted simulation. Before substantial native implementation, discuss the proposal upstream with owner approval and complete the native baseline and workflow audit. Prioritize a small Home change with real state and intact navigation. An upstream decision is optional for the independent fork.
 
-**Not authorized or completed by this plan:** app code changes, networking modifications, signing/distribution, upstream merges, or deployment.
+This plan does not authorize changes to the networking engine, signing, distribution, deployments or external submissions.
