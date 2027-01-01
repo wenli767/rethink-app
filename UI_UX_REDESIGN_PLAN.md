@@ -1,117 +1,65 @@
-# Rethink UI/UX Redesign — Development Plan
+# Android redesign plan
 
-**Status:** Interactive prototyping underway. Native Android changes pending.  
-**Date:** 2026-12-27  
-**Repository:** wenli767/rethink-app (current main inspected)  
-**Authority:** [CHARTER.md](CHARTER.md)
+## Current handoff
 
-## 1. Objective and baseline
+**2027-01-01 · Native implementation pending.** The [proposal was submitted](https://github.com/celzero/rethink-app/issues/3381). The fork still has the stock phone and TV variants. No custom variant, RPN shutdown, signed redesign APK, device result or sync automation is established. [Charter](CHARTER.md) · [Pinned baseline and upgrades](UPSTREAM_SYNC.md)
 
-Redesign **the entire Android UI/UX**, not just Home, while retaining the existing RethinkDNS feature set and upstream networking behavior. Focus on an intuitive visual language, compact information-dense screens, predictable navigation, and actionable network diagnostics.
+**Next action** — Build the unchanged phone baseline from this repository with JDK 17, the Android SDK and the Gradle wrapper, following [Android CI](.github/workflows/android.yml). Record the source SHA, toolchain, task and artifact or exact blocker here.
 
-**Verified starting point:** This fork already includes Compose code under app/src/main/java/com/celzero/bravedns/ui/compose/ (including home/HomeContent.kt, home/HomePresentation.kt, RethinkTheme.kt, DNS, blocklists, app details, and network settings). HomeScreenFragment.kt still orchestrates considerable app/controller logic; BraveVPNService.kt and the network stack are separate. The Gradle build already declares full and tv variants. Do **not** plan as though the app were XML-only or assume a new flavor is needed.
+```sh
+./gradlew :app:assembleFdroidFullDebug
+```
 
-**Unverified at plan creation:** A successful local build, how every current screen behaves on-device, compatibility of a separately signed fork with RPN purchases, and the reproducibility/root causes of reported UX and WireGuard problems.
+If dependency resolution fails, check the Firestack repository and revision in [gradle.properties](gradle.properties) against [settings.gradle.kts](settings.gradle.kts). Keep the pinned engine for this comparison.
 
-### Prototype and contribution sequence
+The stock debug APK can share the official package ID. Use an isolated device or emulator for baseline checks. Preserve the official installation and its data.
 
-1. Iterate in [rethink-ui-prototype](https://github.com/wenli767/rethink-ui-prototype/blob/main/UI_UX_REDESIGN_PLAN.md). Use the accepted v0.1.0 simulation as a control. The first experiment is the v1.5 Home activity list and graph. Review it with the owner before translating it into Kotlin.
-2. Measure identical tasks in both versions, starting with finding a blocked app, tracing a DNS decision and undoing a temporary exception. Record the starting state, taps, errors and return path. Identify any simulated behavior that needs Android support.
-3. When ready and approved, publish a GitHub Pages comparison with a version switch, matched fictional data and separate saved state. Link it from one focused [upstream issue](https://github.com/celzero/rethink-app/issues) after checking for duplicates. Explain the problem and ask which improvements the maintainers would consider. Keep the proposal usable without an APK. No automatic screenshot publication is needed.
-4. Use feedback to choose the first native slice. Verify available state and APIs first, especially time windows and temporary blocks. Keep fork-specific choices independent. For contributions, branch from current upstream, reference the open issue in every commit and submit one agreed change per pull request with targeted device evidence. Track decisions here, including any changes retained only in the fork.
+## Design reference
 
-## 2. Non-negotiable constraints
+Use the [pinned interaction specification](https://github.com/wenli767/rethink-ui-prototype/blob/6ab799db3523c70d48175bd315a40a938a577e91/proposal/INTERACTION_SPEC.md) and [interactive preview](https://wenli767.github.io/rethink-ui-prototype/). The [prototype handoff](https://github.com/wenli767/rethink-ui-prototype/blob/main/CHECKLIST.md) tracks web review separately. The following Android decisions take precedence.
 
-- Keep the upstream VPN service, Firestack integration, DNS and firewall engines, persisted policies, WireGuard behavior, and routing code unchanged for UI-only work.
-- Preserve access to existing functions. Keep the current implementation reachable while replacing screens; don't silently drop rare or advanced controls.
-- Treat loss of internet, tunnel failure, DNS timeout, and blocked-by-rule as distinct states. Don't infer “healthy” from a toggle.
-- Do not disguise an upstream engine defect as solved by a new screen; report it separately.
-- No AI-generated concept images by default. Use structured UI mockups, native/HTML code previews, and real screenshots.
-- Avoid massive test suites, full rewrites, or new architecture layers without demonstrated need; use targeted validation per changed flow.
-- Review upstream licensing/attribution, signing, package ID, backup/restore compatibility, and RPN entitlements before shipping a custom APK.
+- Omit the RPN tab, offers, account flows and RPN-only metrics. Keep Home, Stats, Configure and About. Each tab tap returns to its root. Back closes the top overlay first, then returns one level. Guard unsaved drafts on either path.
+- Show protection and uptime above compact DNS, apps, universal rules and active routing summaries. Render actual transports and failures. Keep ordinary proxy controls available without an RPN account.
+- Start Home activity with blocked apps over one hour. Keep Allowed/Blocked, category, list/graph and 10m/1h/24h/1w controls in view. Fit the graph on a normal handset. Scroll results independently and allow page scrolling when text or screen size requires it.
+- Apply the [one-tap logs design](https://github.com/celzero/rethink-app/issues/3381#issuecomment-8228066441). A category label opens matching logs. Its count selects the category on Home. Give each action a separate accessible target.
+- Apply filters consistently to the list and its corresponding graph series. Use the same clock for both views. Count distinct apps or domains across the whole interval, and count connection and DNS events separately. Indicate disabled logging or incomplete history. Never fill gaps with prototype data.
 
-## 3. UX direction
+## Native integration
 
-### Information architecture
+| Boundary | Implementation target |
+|---|---|
+| Build | Add `redesign` alongside `full` and `tv` in the existing `releaseType` dimension of [app/build.gradle.kts](app/build.gradle.kts). Start with the F-Droid channel. Share the phone dependency and code generation configuration explicitly. The planned task `:app:assembleFdroidRedesignDebug` does not exist yet. |
+| Fork code | Own Compose screens, state mapping, navigation, resources and tests separately. Use `app/src/redesign/` for production code and `app/src/testRedesign/` for focused unit tests. No duplicate classes in shared sources. |
+| Phone integration | Reuse the [phone manifest](app/src/full/AndroidManifest.xml) where possible. Check launcher aliases, app lock, backup handlers, notifications, provider authorities, phone dependencies and code generation. Inspect the merged manifest. Keep stock outputs unchanged. |
+| State and actions | Trace [HomeScreenFragment](app/src/main/java/com/celzero/bravedns/ui/fragment/HomeScreenFragment.kt) and [HomePresentation](app/src/main/java/com/celzero/bravedns/ui/compose/home/HomePresentation.kt). Map existing observations to screen state. Send actions through existing controllers. Use one narrow entry point for the new shell and keep non-RPN legacy screens reachable. |
+| Networking | Reuse Firestack, BraveVPNService, firewall rules, DNS, WireGuard, proxy managers and Room. Keep fork policy checks at the smallest necessary boundaries. No second VPN, database or independent copy of policy state. |
 
-Use **Firewall, DNS, VPN & Proxy, and Network** as the four primary control domains. Treat **activity, logs, and diagnostics as cross-domain** capabilities—not an isolated pile of graphs. App-level settings and global rules should link to relevant domains without duplicating their underlying policy.
+**Shared changes to review on every upgrade** — None implemented yet. When introducing a shared change, record the file, purpose, affected variants and focused regression check here. Include Gradle wiring, any launch hook and any RPN guard.
 
-Do not decide the final home-screen layout in advance. The current layout already offers a protection header, DNS information, firewall and proxy summaries, log/activity pages, and app counts. The redesign must outperform that baseline in real tasks rather than simply repackage the same numbers.
+### RPN exclusion
 
-### Visual and interaction principles
+The alpha tab check alone leaves other paths to inspect. Use one variant-specific capability flag. Check [RpnProxyManager](app/src/main/java/com/celzero/bravedns/rpnproxy/RpnProxyManager.kt), [the VPN service](app/src/main/java/com/celzero/bravedns/service/BraveVPNService.kt), [worker scheduling](app/src/main/java/com/celzero/bravedns/scheduler/RpnProxyUpdateWorker.kt), purchase checks, routes, intents and restore. Prevent activation, registration, purchase, subscription checks, automatic reconnect and RPN-specific background traffic. Cancel stale RPN work. Reject an incompatible restore before applying routes if it would weaken protection. Preserve unrelated DNS and proxy settings.
 
-- **One-glance health:** show the actual connection/protection condition, including the difference between tunnel configured, active, and passing traffic.
-- **Meaningful visuals:** use spatial grouping, restrained colors, expressive icons, state indicators, traffic paths, and small charts only when they make a condition easier to understand.
-- **Compact, not cramped:** avoid giant cards and redundant labels; prioritize information density, hit targets, and text scaling.
-- **Action from evidence:** blocked item → decision/reason → responsible rule or blocklist → scoped exception; failing tunnel → cause/context → safe reconnect action.
-- **State-dependent interface:** healthy conditions stay quiet; warning/error states explain the concrete failure and next action.
-- **Safety of controls:** destructive or privacy-reducing actions show consequences (e.g., direct-IP fallback, universal bypass, disabling filtering) and don't enable them silently.
-- **Accessible by design:** labels, semantics, contrast, screen-reader announcements, and touch targets; no color-only statuses.
+### Installation and updates
 
-### Representative user journeys
+Choose and record a unique fork application ID and label before the first persistent install. Keep the Kotlin namespace stable where possible. Check package-dependent authorities, intents, file access and self-exclusion. Use a dedicated stable release signing key held outside Git and a distinct debug identity. Record only the public certificate fingerprint. Increase the effective version code for each supported APK output, accounting for ABI offsets. Test a clean install alongside official Rethink and an in-place fork upgrade with settings intact. Verify backup compatibility separately.
 
-1. Diagnose a Proton WireGuard tunnel that is marked enabled but failing; identify stale DNS and decide whether to reconnect or investigate.
-2. Inspect a surge of Instagram blocks; distinguish DNS blocklist decisions, firewall/background restrictions, retries, and unrelated connectivity errors.
-3. Enable “Block any app not in use”; exempt WhatsApp or watch synchronization deliberately, without accidentally disabling other policies.
-4. Select a DNS resolver and malware blocklist; understand false positives and add a narrow, app-specific allow rule.
-5. Configure Advanced / Per-app WireGuard, Split DNS, lockdown, and routing coverage without confusing these with Android Always-on VPN.
+## Delivery and evidence
 
-These are evaluation scenarios derived from observed user tasks, not a claim that a redesigned UI fixes the underlying network engine.
+| Milestone | Completion evidence |
+|---|---|
+| 1. Baseline | Build the unmodified phone app. Map existing routes and record representative behavior with disposable data. Document unavailable hardware or failing dependencies. |
+| 2. First working fork | Build and install the isolated variant. Verify app lock, VPN consent, start/stop/pause, live traffic, one enforced block and its reversal, persistent settings, no RPN activity and access to retained controls. |
+| 3. Home and navigation | Verify root tabs, child Back, protected drafts, status, time filters, list/graph totals and one-tap logs against actual events. Test rotation, keyboard, large text and TalkBack on phone and tablet layouts. |
+| 4. Remaining workflows | Replace screens incrementally. Record each capability below as retained, verified, blocked or explicitly deferred. Keep a working route during migration. |
+| 5. Upgrade and release | Rehearse the [stable update procedure](UPSTREAM_SYNC.md), verify signing and in-place migration, then record the tested APK, revision, device, observed results and remaining limitations. |
 
-## 4. Technical strategy
+### Functional checks
 
-**Preferred starting approach: Refactor and restyle the existing Compose presentation, not an Android overlay and not a networking fork.**
+- **VPN and network** — Verify background operation, restart, Always-on/lockdown, IPv4/IPv6, captive portal handling and anti-censorship controls. Distinguish stopped, offline and partially failing routes.
+- **DNS** — Exercise resolver selection, Split DNS, local/remote blocklists, trust rules and logs. Distinguish a deliberate block from an unreachable resolver.
+- **Firewall** — Exercise universal, app, network-type, background, domain and IP rules, isolation, bypass and exclusion. Verify a scoped exception leaves other apps blocked. Check expiry and undo where supported.
+- **Routing** — Exercise simple/advanced and per-app WireGuard, relay, reconnect, lockdown and fallback, SOCKS5, HTTP and Orbot. A failed tunnel must remain distinguishable from an active but idle one.
+- **Recovery and diagnosis** — Trace a recorded decision to the current rule. Check histories, statistics, alerts, onboarding, settings, backup and restore. Verify RPN remains inactive after cold start, restart, upgrade and attempted RPN import.
 
-- Map the Compose screen implementations, navigation, persistent state, controller calls, and remaining legacy screens. Pay special attention to HomeScreenFragment and its Compose HomePresentation bridge.
-- Create reusable visual primitives/tokens (spacing, typography, color semantics, status, errors, controls, charts) within the UI layer; preserve system dynamic/light/dark behaviors where practical.
-- Expose an **effective-state contract** for each domain using existing app data: status, reason, key metrics, and permitted actions. Where a reliable signal is absent, render “unknown/unverified” rather than inventing one. Keep controller/storage ownership with upstream components.
-- Incrementally implement new Compose screens and navigation, keeping existing screens as fallback until parity is proven. Do not create a duplicate engine, service, database, or state store.
-- Only evaluate a dedicated UI product flavor/source set if it materially reduces upstream merge conflicts. The source currently has full/tv variants and extensive migrated Compose code; an additional flavor is a trade-off, not a prerequisite.
-
-## 5. Work plan and gates
-
-| Stage | Work | Completion evidence |
-|---|---|---|
-| 0. Baseline | Build the current fork unchanged. Use existing Android references and document the route map, feature inventory and behavior of DNS/firewall/WireGuard and app settings. Identify the actual build/dependency blockers. | Reproducible debug build or an explicitly documented blocker; comparison baseline established. |
-| 1. Whole-app UX audit | Review each active screen and task end-to-end, including tablet layouts, dialogs, errors, scrolling, back behavior, access to logs, and settings discoverability. Separate defects from preferences; prioritize consequential failures. | One consolidated, prioritized issue inventory and functionality-parity checklist. |
-| 2. Interaction/design system | Prototype distinct structured layout patterns, test density and information hierarchy, and specify visual state meanings, screen transitions, and shared components. Use actual app data or clearly labeled illustrative data. | Approved design direction; no speculative visual-only implementation. |
-| 3. Operational shell | Build the home/nav structure with trustworthy VPN/DNS/firewall/network summaries and direct entry points. Reuse existing actions and retained screens. | Start/stop, status accuracy, back navigation, and critical routes demonstrated on-device. |
-| 4. Critical workflows | Redesign VPN/WireGuard, DNS, firewall/app controls, and network settings in priority order. Include direct rule inspection and scoped exceptions. | Each replaced screen passes parity checklist; old screen remains available until then. |
-| 5. Monitoring/diagnostics | Integrate logs, statistics, block reasons, and connectivity-failure explanations across domains, with event-to-action navigation. | Real failures and blocks are distinguished, traceable, and actionable without false success claims. |
-| 6. Stabilize and release | Check phone/tablet layouts, dark/light, text scaling, accessibility, essential end-to-end cases, battery/performance regressions, installation/migration and signing, and upstream diff. | Verified installable artifact and documented remaining risks; no silent loss of functionality. |
-
-Stage order may change only when evidence justifies it. Changes can ship in small increments; no need to finish all stages for the first usable build.
-
-## 6. Required functional parity matrix
-
-Track each current capability as **unchanged / redesigned-and-verified / retained in legacy UI / deferred with approval / blocked**:
-
-- Start/stop/pause, Android VPN permission, always-on/lockdown behavior, service status, and background operation.
-- DNS resolvers, Split DNS, on-device/remote blocklists, allow/trust rules, DNS logs and failures.
-- Firewall universal/per-app rules, isolated/bypassed/excluded apps, network-type/background policies, IP/domain rules, import/export.
-- WireGuard Simple/Advanced modes, per-app routing, relay/multi-hop where supported, tunnel health, reconnect, fallback/lockdown, and other proxies.
-- Network settings, connectivity/captive portal handling, IPv4/IPv6, and anti-censorship options.
-- App details, connection history, statistics, logs, alerts, settings, onboarding, and accessibility.
-- RPN account/configuration and subscription-related screens **if their upstream services actually work in a forked build**; document constraints rather than claiming parity unverified.
-
-## 7. Validation strategy (proportionate)
-
-At each stage, compile the affected Android variant and execute a few representative real-device workflows. Keep automated checks focused on high-risk state transitions (running vs. failing tunnel, DNS unreachable, blocked vs. allowed, policy exception scope), navigation, and state persistence. Inspect compact phone and tablet layouts on device and check text scaling and TalkBack before release.
-
-Do not require tests unrelated to the changed code. Do not treat a green build or an attractive mockup as proof that networking behavior was preserved.
-
-**Failure-handling acceptance examples:** A failing Proton tunnel must not display a healthy VPN status; a deliberately blocked DNS domain must not be labeled as a resolver timeout; an app-specific exception must not become a global bypass; disabling a proxy must not silently imply direct fallback is safe.
-
-## 8. Upstream sync and distribution
-
-- Keep an upstream remote and a documented pinned starting commit. Review changes to Compose, navigation, state interfaces, Gradle variants, and VPN/DNS/firewall dependencies before merging updates.
-- Favor UI-local changes and explicit, narrow adapter changes to reduce merge conflicts. Never automatically overwrite fork UI with upstream UI.
-- Decide the release package/application ID and signing before installations. A separately signed APK cannot simply update the official installation; plan backup/restore and test any new application ID.
-- Keep Apache-2.0 notices, third-party licenses, and attribution. Do not imply the fork is the official app.
-- Verify builds, install paths, and service entitlements instead of assuming upstream store subscriptions or RPN purchase flows carry over.
-
-## 9. Next decision
-
-Review the Home prototype against the accepted simulation. Before substantial native implementation, discuss the proposal upstream with owner approval and complete the native baseline and workflow audit. Prioritize a small Home change with real state and intact navigation. An upstream decision is optional for the independent fork.
-
-This plan does not authorize changes to the networking engine, signing, distribution, deployments or external submissions.
+Use real behavior for acceptance. Record untested cases explicitly. Never commit personal traffic, production backups, tunnel credentials or signing secrets.

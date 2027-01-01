@@ -1,3 +1,19 @@
+# Rethink UI for Android
+
+This independent [fork](https://github.com/wenli767/rethink-app) is building a native phone and tablet interface on [Rethink's](https://github.com/celzero/rethink-app) existing VPN, DNS, firewall and proxy services. The fork will keep WireGuard and independent proxies available and disable Rethink Proxy Network (RPN) completely.
+
+**Status** — Design and implementation plan only. The [interactive prototype](https://wenli767.github.io/rethink-ui-prototype/) simulates traffic and still shows RPN. The Android code still uses the upstream interface. No redesigned APK or automatic update workflow has been verified here.
+
+- [Development plan and next step](UI_UX_REDESIGN_PLAN.md) · [Project charter](CHARTER.md)
+- [Contributor instructions](AGENTS.md) · [Updating from a stable release](UPSTREAM_SYNC.md)
+- [Design discussion on the upstream repository](https://github.com/celzero/rethink-app/issues/3381)
+
+## Original upstream README
+
+The releases, signing fingerprints, subscriptions and support channels below belong to the official project. Report fork-specific issues here.
+
+---
+
 ## Rethink DNS + Firewall + VPN for Android
 
 A multi-hop [WireGuard](https://github.com/wireguard/wireguard-go) client, an [OpenSnitch](https://github.com/evilsocket/opensnitch)-inspired firewall and network monitor + a [pi-hole](https://github.com/pi-hole/pi-hole)-inspired DNS over HTTPS (DoH), Oblivious DoH, DNS over TLS (DoT), DNSCrypt client with blocklists.
