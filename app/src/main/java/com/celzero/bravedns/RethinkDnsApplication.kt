@@ -89,6 +89,9 @@ class RethinkDnsApplication : Application(), Configuration.Provider {
 
     private suspend fun scheduleJobs() {
         Logger.d(LOG_TAG_SCHEDULER, "Schedule job")
+        if (!VariantPolicy.rpnAvailable) {
+            com.celzero.bravedns.scheduler.RpnProxyUpdateWorker.cancel(this)
+        }
         get<WorkScheduler>().scheduleAppExitInfoCollectionJob()
         // database refresh to keep app data up to date
         get<ScheduleManager>().scheduleDatabaseRefreshJob()

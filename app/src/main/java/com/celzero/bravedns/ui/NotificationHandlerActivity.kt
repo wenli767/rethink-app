@@ -140,6 +140,13 @@ class NotificationHandlerActivity: BaseActivity() {
             return
         }
 
+        if (!com.celzero.bravedns.VariantPolicy.rpnAvailable &&
+            (isPurchaseConflictIntent(intent) || isDeviceNotRegisteredIntent(intent) ||
+                isDeviceAuthErrorIntent(intent) || isRemoteServiceIntent(intent))) {
+            launchHomeScreenAndFinish()
+            return
+        }
+
         // Billing/registration errors and remote service alerts should still route when VPN is off.
         val vpnOptionalType =
             when {

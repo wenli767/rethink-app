@@ -1,6 +1,6 @@
 # Updating the Android fork
 
-**Status** — Manual procedure and automation design. No scheduled sync or redesigned APK is implemented. Use this guide for [stable Rethink releases](https://github.com/celzero/rethink-app/releases). The [development plan](UI_UX_REDESIGN_PLAN.md) owns variant details and the shared changes to inspect.
+**Status** — Manual procedure and automation design. No scheduled sync is implemented. Use this guide for [stable Rethink releases](https://github.com/celzero/rethink-app/releases). The [development plan](UI_UX_REDESIGN_PLAN.md) owns variant details and the shared changes to inspect.
 
 ## Accepted upstream baseline
 

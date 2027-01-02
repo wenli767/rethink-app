@@ -60,8 +60,10 @@ class AppLockActivity : BaseActivity() {
 
     companion object {
         private const val TAG = "AppLockUi"
-        const val APP_LOCK_ALIAS = ".ui.activity.LauncherAliasAppLock"
-        const val HOME_ALIAS = ".ui.LauncherAliasHome"
+        // Manifest merging expands relative aliases against the Kotlin namespace.
+        private val aliasPrefix = if (com.celzero.bravedns.VariantPolicy.redesign) "com.celzero.bravedns" else ""
+        val APP_LOCK_ALIAS = "$aliasPrefix.ui.activity.LauncherAliasAppLock"
+        val HOME_ALIAS = "$aliasPrefix.ui.LauncherAliasHome"
         // class name, not a class literal: tv source set is absent in phone variants
         private const val TV_HOME_ACTIVITY_CLASS = "com.celzero.bravedns.tv.ui.TvHomeActivity"
     }

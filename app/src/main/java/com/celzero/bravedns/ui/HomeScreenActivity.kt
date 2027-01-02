@@ -1171,6 +1171,7 @@ class HomeScreenActivity : BaseActivity() {
         }
 
         selectNavigationItem = selection@ { itemId ->
+            if (!com.celzero.bravedns.VariantPolicy.rpnAvailable && itemId == R.id.rethinkPlus) return@selection false
             val currentId = navController.currentDestination?.id
 
             // Prevent re-navigating if we are already on this destination (or its child).

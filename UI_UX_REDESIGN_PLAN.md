@@ -2,17 +2,27 @@
 
 ## Current handoff
 
-**2027-01-01 · Native implementation pending.** The [proposal was submitted](https://github.com/celzero/rethink-app/issues/3381). The fork still has the stock phone and TV variants. No custom variant, RPN shutdown, signed redesign APK, device result or sync automation is established. [Charter](CHARTER.md) · [Pinned baseline and upgrades](UPSTREAM_SYNC.md)
+**2027-01-02 · Rethink UI 0.5.9-ui.1** based on fork `0ce3055a3fd71609e70028fcaafe0b41f0985c7a`, including the [post-0.5.9 Compose migration](UPSTREAM_SYNC.md). [Charter](CHARTER.md) · [Upstream discussion](https://github.com/celzero/rethink-app/issues/3381)
 
-**Next action** — Build the unchanged phone baseline from this repository with JDK 17, the Android SDK and the Gradle wrapper, following [Android CI](.github/workflows/android.yml). Record the source SHA, toolchain, task and artifact or exact blocker here.
+Home and root navigation are native Compose. Tap RETHINK for the original Home or Firewall Assist. Other screens reuse stock controls. Activity shows up to 100 recent results from stored logs. App counts use distinct connection UIDs and domains use distinct normalized DNS names. Event totals and the graph cover the selected window of available records. Logging gaps and retention can shorten the history.
+
+**Build** — JDK 17, Gradle 9.6.0, Android SDK 37, Firestack `390ee9e6a7`. Reproduce using the pinned wrapper.
 
 ```sh
+./gradlew :app:assembleFdroidRedesignDebug
+./gradlew :app:testFdroidRedesignDebugUnitTest --tests '*HomeRenderTest*'
 ./gradlew :app:assembleFdroidFullDebug
 ```
 
-If dependency resolution fails, check the Firestack repository and revision in [gradle.properties](gradle.properties) against [settings.gradle.kts](settings.gradle.kts). Keep the pinned engine for this comparison.
+**Evidence** — App source tree `0b180cc6d3c09551c6bf99678290a0593dca6217`. The local build used Gradle at the wrapper version, a local dependency cache and the matching AAPT2 binary (15978811).
 
-The stock debug APK can share the official package ID. Use an isolated device or emulator for baseline checks. Preserve the official installation and its data.
+- `assembleFdroidRedesignDebug` succeeded. Universal APK `Rethink-UI-0.5.9-ui.1-universal.apk`, code 30000076, SHA-256 `d10edc3b68c4c9821bcc3db73f69b47143b9aac150d4797881a4b22edfd0043b`. Android debug certificate SHA-256 `6b2af1598e77fa02d79a2ad154171c4ed67a09d2ced8e0278377db3a18ebb3da`. Keep signing keys out of the source tree.
+- Verified v1/v2 signatures, 16 KB ZIP alignment, archive integrity, exported launcher alias, unique authorities, VPN service permission and four native Firestack libraries byte-for-byte against the pinned AAR. Checked the APK for the redesign classes and absence of the Home fixture.
+- Both `HomeRenderTest` tests passed. Robolectric API 35 rendered 390 × 780 list and graph with test-only values and exercised view switching and the Stop callback. The Room test checked grouped counts, event counts, half-open time boundaries and all four lists. The native view retains four tabs and uses installed app icons with letter fallbacks. The prototype retains its sample RPN tab.
+- Unmodified fork tree 10bb3cd78f09b71eec74b191ac1feabd1e2a29bf built with assembleFdroidFullDebug. Its local git-describe label was baseline-059. All four packaged libgojni.so files matched. The only permission name difference was the package-scoped dynamic receiver permission.
+- No attached test device. Installation, real VPN protection, RPN network silence, imports, expiry, updates, large text, tablet and TV behavior remain unverified. No release signing or publication.
+
+**Next action** — Install the debug preview alongside official Rethink on a test phone. Verify consent, live traffic, block and undo, restart and no RPN activity against the checks below. Keep the original installation intact. The stock debug baseline must be tested separately because it shares the official app ID.
 
 ## Design reference
 
@@ -28,13 +38,22 @@ Use the [pinned interaction specification](https://github.com/wenli767/rethink-u
 
 | Boundary | Implementation target |
 |---|---|
-| Build | Add `redesign` alongside `full` and `tv` in the existing `releaseType` dimension of [app/build.gradle.kts](app/build.gradle.kts). Start with the F-Droid channel. Share the phone dependency and code generation configuration explicitly. The planned task `:app:assembleFdroidRedesignDebug` does not exist yet. |
+| Build | Add `redesign` alongside `full` and `tv` in the existing `releaseType` dimension of [app/build.gradle.kts](app/build.gradle.kts). Start with the F-Droid channel. Share the phone dependency and code generation configuration explicitly. Use `:app:assembleFdroidRedesignDebug` for a private test APK. |
 | Fork code | Own Compose screens, state mapping, navigation, resources and tests separately. Use `app/src/redesign/` for production code and `app/src/testRedesign/` for focused unit tests. No duplicate classes in shared sources. |
 | Phone integration | Reuse the [phone manifest](app/src/full/AndroidManifest.xml) where possible. Check launcher aliases, app lock, backup handlers, notifications, provider authorities, phone dependencies and code generation. Inspect the merged manifest. Keep stock outputs unchanged. |
 | State and actions | Trace [HomeScreenFragment](app/src/main/java/com/celzero/bravedns/ui/fragment/HomeScreenFragment.kt) and [HomePresentation](app/src/main/java/com/celzero/bravedns/ui/compose/home/HomePresentation.kt). Map existing observations to screen state. Send actions through existing controllers. Use one narrow entry point for the new shell and keep non-RPN legacy screens reachable. |
 | Networking | Reuse Firestack, BraveVPNService, firewall rules, DNS, WireGuard, proxy managers and Room. Keep fork policy checks at the smallest necessary boundaries. No second VPN, database or independent copy of policy state. |
 
-**Shared changes to review on every upgrade** — None implemented yet. When introducing a shared change, record the file, purpose, affected variants and focused regression check here. Include Gradle wiring, any launch hook and any RPN guard.
+### Shared changes to review on every upgrade
+
+| Files | Purpose and regression check |
+|---|---|
+| `app/build.gradle.kts`, `VariantPolicy.kt`, `src/stock/` | Share the phone manifest, dependencies and KSP. Compile full, TV and F-Droid redesign. Only redesign should suppress RPN. |
+| `HomeScreenFragment.kt`, `HomeChromeLayout.kt` | Dispatch to variant-specific Home and navigation. Confirm stock renders original screens. |
+| `HomeChrome.kt`, `HomeScreenActivity.kt`, `GuidedTourManager.kt`, `NotificationHandlerActivity.kt` | Exclude RPN tabs, tour targets, selections and old notification entry points in redesign. Check four tabs and non-RPN alerts. |
+| `Constants.kt`, `AppLockActivity.kt` | Resolve the preview's own UID and merged alias names. Check app lock on/off, launcher and self-exclusion alongside stock. |
+| `RethinkDnsApplication.kt`, `RpnProxyUpdateWorker.kt`, `BraveVPNService.kt`, `RpnProxyManager.kt` | Suppress RPN state, registration, billing and worker activity. Check cold start, reboot, VPN restart and independent proxies. |
+| `RestoreAgent.kt` | Reject RPN-dependent settings or staged app mappings before applying. Verify failed imports leave existing rules unchanged. |
 
 ### RPN exclusion
 
@@ -42,7 +61,7 @@ The alpha tab check alone leaves other paths to inspect. Use one variant-specifi
 
 ### Installation and updates
 
-Choose and record a unique fork application ID and label before the first persistent install. Keep the Kotlin namespace stable where possible. Check package-dependent authorities, intents, file access and self-exclusion. Use a dedicated stable release signing key held outside Git and a distinct debug identity. Record only the public certificate fingerprint. Increase the effective version code for each supported APK output, accounting for ABI offsets. Test a clean install alongside official Rethink and an in-place fork upgrade with settings intact. Verify backup compatibility separately.
+The debug preview uses `com.wenli767.rethink.preview` and the label Rethink UI. The reserved release ID is `com.wenli767.rethink`. A release will install separately. Keep the Kotlin namespace stable where possible. Check package-dependent authorities, intents, file access and self-exclusion. Use a dedicated stable release signing key held outside Git and a distinct debug identity. Record only the public certificate fingerprint. Increase the effective version code for each supported APK output, accounting for ABI offsets. Test a clean install alongside official Rethink and an in-place fork upgrade with settings intact. Verify backup compatibility separately.
 
 ## Delivery and evidence
 

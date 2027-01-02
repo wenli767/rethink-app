@@ -2516,6 +2516,7 @@ class BraveVPNService : VpnService(), ConnectionMonitor.NetworkListener, Network
     }
 
     private suspend fun checkForPlusSubscription() {
+        if (!com.celzero.bravedns.VariantPolicy.rpnAvailable) return
         // initiate the billing client if it is not already initialized
         if (!InAppBillingHandler.isBillingClientSetup()) {
             InAppBillingHandler.initiate(this.applicationContext)

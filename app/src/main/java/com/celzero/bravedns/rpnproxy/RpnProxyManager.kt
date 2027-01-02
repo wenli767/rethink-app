@@ -262,7 +262,7 @@ object RpnProxyManager : KoinComponent {
     private const val CD_SECURITY_FILTER_DNS = "tls://p1.freedns.controld.com"
 
     init {
-        io {
+        if (com.celzero.bravedns.VariantPolicy.rpnAvailable) io {
             try {
                 load()
                 startStateObserver()
@@ -380,13 +380,14 @@ object RpnProxyManager : KoinComponent {
         return isEnabled && isActive
     }
 
-    fun isRpnEnabled() = RpnState.fromId(persistentState.rpnState).isEnabled()
+    fun isRpnEnabled() = rpnState().isEnabled()
 
-    fun rpnMode() = RpnMode.fromId(persistentState.rpnMode)
+    fun rpnMode() = if (!com.celzero.bravedns.VariantPolicy.rpnAvailable) RpnMode.NONE else RpnMode.fromId(persistentState.rpnMode)
 
-    fun rpnState() = RpnState.fromId(persistentState.rpnState)
+    fun rpnState() = if (!com.celzero.bravedns.VariantPolicy.rpnAvailable) RpnState.DISABLED else RpnState.fromId(persistentState.rpnState)
 
     fun setRpnMode(mode: RpnMode) {
+        if (!com.celzero.bravedns.VariantPolicy.rpnAvailable) return
         if (rpnMode() == mode) {
             Logger.i(LOG_TAG_PROXY, "$TAG; rpn mode already set to ${mode.name}, skipping")
             return
@@ -398,6 +399,7 @@ object RpnProxyManager : KoinComponent {
     }
 
     fun setRpnState(state: RpnState) {
+        if (!com.celzero.bravedns.VariantPolicy.rpnAvailable) return
         if (rpnState() == state) {
             Logger.i(LOG_TAG_PROXY, "$TAG; rpn state already set to ${state.name}, skipping")
             return
@@ -462,6 +464,7 @@ object RpnProxyManager : KoinComponent {
      * routing mode).  This mirrors what [activateRpn] sets on first activation.
      */
     suspend fun startProxy() {
+        if (!com.celzero.bravedns.VariantPolicy.rpnAvailable) return
         Logger.i(LOG_TAG_PROXY, "$TAG; startProxy: current mode=${rpnMode()}, state=${rpnState()}")
         if (isRpnActive()) {
             Logger.i(LOG_TAG_PROXY, "$TAG; startProxy: proxy already running (mode=${rpnMode()})")
@@ -493,6 +496,7 @@ object RpnProxyManager : KoinComponent {
         newPayload: String?,
         autoEnableRpn: Boolean
     ) {
+        if (!com.celzero.bravedns.VariantPolicy.rpnAvailable) return
         val alreadyEnabled = persistentState.rpnState == RpnState.ENABLED.id
 
         // Priority: explicit newPayload > purchase.payload > DB developerPayload
@@ -731,6 +735,7 @@ object RpnProxyManager : KoinComponent {
      * with a persisted non-revoked subscription row (excludes `NoPurchase` and `Revoked`).
      */
     fun hasExpiredSubscription(): Boolean {
+        if (!com.celzero.bravedns.VariantPolicy.rpnAvailable) return false
         val state = subscriptionStateMachine.currentMachineState()
         val row = subscriptionStateMachine.getSubscriptionData()?.subscriptionStatus
         return state.isExpired &&
@@ -1361,6 +1366,7 @@ object RpnProxyManager : KoinComponent {
     }
 
     suspend fun load(): Int {
+        if (!com.celzero.bravedns.VariantPolicy.rpnAvailable) return 0
         // need to read the filepath from database and load the file
         // there will be an entry in the database for each RPN proxy
 
@@ -1481,6 +1487,7 @@ object RpnProxyManager : KoinComponent {
     }
 
     suspend fun registerProxy(type: RpnType, forceReRegister: Boolean): Boolean {
+        if (!com.celzero.bravedns.VariantPolicy.rpnAvailable) return false
         // in case of update failure, call register with null
         Logger.i(LOG_TAG_PROXY, "$TAG; registerProxy: ENTER, type=$type")
         when (type) {
@@ -2833,6 +2840,7 @@ object RpnProxyManager : KoinComponent {
     }
 
     fun hasValidSubscription(): Boolean {
+        if (!com.celzero.bravedns.VariantPolicy.rpnAvailable) return false
         val valid = subscriptionStateMachine.hasValidSubscription()
         Logger.i(LOG_TAG_PROXY, "$TAG; using state machine for subscription check, valid: $valid")
         return valid
@@ -2947,6 +2955,7 @@ object RpnProxyManager : KoinComponent {
      *  - non-empty → full success; contains the refreshed [CountryConfig] list.
      */
     suspend fun updateWinProxy(): List<CountryConfig>? {
+        if (!com.celzero.bravedns.VariantPolicy.rpnAvailable) return null
         Logger.i(LOG_TAG_PROXY, "$TAG; updateWinProxy: starting WIN proxy update")
 
 

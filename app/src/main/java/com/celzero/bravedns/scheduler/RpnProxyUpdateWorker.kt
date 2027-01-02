@@ -82,6 +82,7 @@ class RpnProxyUpdateWorker(
         const val REGISTRATION_REFRESH_INTERVAL_MS = 24 * 60 * 60 * 1000L //  1 day once
 
         fun schedule(context: Context) {
+            if (!com.celzero.bravedns.VariantPolicy.rpnAvailable) return
             val constraints = Constraints.Builder()
                 .setRequiredNetworkType(NetworkType.CONNECTED)
                 .build()
@@ -119,6 +120,7 @@ class RpnProxyUpdateWorker(
     }
 
     override suspend fun doWork(): Result {
+        if (!com.celzero.bravedns.VariantPolicy.rpnAvailable) return Result.success()
         return withContext(Dispatchers.IO) {
             // runAttemptCount is 0-based: 0 = first attempt, 1 = first retry, etc.
             val attempt = runAttemptCount + 1

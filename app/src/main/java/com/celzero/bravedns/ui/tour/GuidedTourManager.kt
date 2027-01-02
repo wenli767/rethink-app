@@ -92,8 +92,9 @@ object GuidedTourManager {
      * Call this once per [TourOverlayController] session, not on every step advance.
      */
     fun homeScreenSteps(): List<TourStep> {
-        val total = HOME_STEPS_RAW.size
-        return HOME_STEPS_RAW.mapIndexed { i, step ->
+        val steps = HOME_STEPS_RAW.filter { com.celzero.bravedns.VariantPolicy.rpnAvailable || it.targetViewId != R.id.rethinkPlus }
+        val total = steps.size
+        return steps.mapIndexed { i, step ->
             step.copy(index = i, total = total)
         }
     }

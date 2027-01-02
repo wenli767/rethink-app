@@ -50,7 +50,7 @@ internal val rootNavigationItems = listOf(
     RootNavigationItem(R.id.rethinkPlus, R.drawable.ic_rethink_plus_sparkle, R.string.rpn_title),
     RootNavigationItem(R.id.configureFragment, R.drawable.ic_settings, R.string.lbl_configure),
     RootNavigationItem(R.id.aboutFragment, R.drawable.ic_about, R.string.title_about),
-)
+).filter { com.celzero.bravedns.VariantPolicy.rpnAvailable || it.id != R.id.rethinkPlus }
 
 @Composable
 fun HomeBottomNavigation(

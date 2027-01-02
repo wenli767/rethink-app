@@ -49,7 +49,7 @@ internal fun HomeChromeLayout(
             .consumeWindowInsets(bottomInsets)) {
             CompositionLocalProvider(LocalHomeNavigationReserved provides true) { content() }
         }
-        HomeBottomNavigation(selectedItem, anchors, windowInsets = bottomInsets, onSelect = onSelect)
+        VariantNavigation(selectedItem, anchors, bottomInsets, onSelect)
     }
 }
 

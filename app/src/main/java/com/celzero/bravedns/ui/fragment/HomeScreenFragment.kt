@@ -169,7 +169,7 @@ class HomeScreenFragment : Fragment() {
         b = HomePresentation(requireContext())
         return ComposeView(requireContext()).apply {
             setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed)
-            setContent { RethinkTheme { HomeContent(b) } }
+            setContent { RethinkTheme { VariantHome(b, persistentState) } }
         }
     }
 

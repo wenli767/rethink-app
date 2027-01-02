@@ -1,8 +1,8 @@
 # Rethink UI for Android
 
-This independent [fork](https://github.com/wenli767/rethink-app) is building a native phone and tablet interface on [Rethink's](https://github.com/celzero/rethink-app) existing VPN, DNS, firewall and proxy services. The fork will keep WireGuard and independent proxies available and disable Rethink Proxy Network (RPN) completely.
+This independent [fork](https://github.com/wenli767/rethink-app) is building a native phone and tablet interface on [Rethink's](https://github.com/celzero/rethink-app) existing VPN, DNS, firewall and proxy services. The redesign keeps WireGuard and independent proxies available and disables Rethink Proxy Network (RPN).
 
-**Status** — Design and implementation plan only. The [interactive prototype](https://wenli767.github.io/rethink-ui-prototype/) simulates traffic and still shows RPN. The Android code still uses the upstream interface. No redesigned APK or automatic update workflow has been verified here.
+The first native preview replaces Home and bottom navigation. Tap RETHINK to open Firewall Assist or the original Home. Other screens continue to use the upstream UI. The [interactive prototype](https://wenli767.github.io/rethink-ui-prototype/) simulates traffic and still shows RPN. See the plan for build evidence and device checks.
 
 - [Development plan and next step](UI_UX_REDESIGN_PLAN.md) · [Project charter](CHARTER.md)
 - [Contributor instructions](AGENTS.md) · [Updating from a stable release](UPSTREAM_SYNC.md)

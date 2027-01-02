@@ -339,6 +339,13 @@ class RestoreAgent(val context: Context, workerParams: WorkerParameters) :
                 return false
             }
 
+            // A route relying on an unavailable service must never silently become direct.
+            if (!com.celzero.bravedns.VariantPolicy.rpnAvailable &&
+                (parsedPrefs[PersistentState.USE_RPN] as? Number)?.toInt() == RpnProxyManager.RpnState.ENABLED.id) {
+                lastErrorReason = ERR_INVALID_INPUT
+                return false
+            }
+
             // 1. Validate database backup verdicts (and reconcile subscription rows on staged probe) before mutating on-disk state
             val usableDatabases = validateDatabaseBackup(tempDir) ?: run {
                 Logger.w(LOG_TAG_BACKUP_RESTORE, "database backup validation failed; aborting restore")
@@ -762,6 +769,13 @@ class RestoreAgent(val context: Context, workerParams: WorkerParameters) :
             }
             probeDb.openHelper.writableDatabase // runs migrations + Room schema validation
             if (probeDb is AppDatabase) {
+                if (!com.celzero.bravedns.VariantPolicy.rpnAvailable &&
+                    probeDb.wgApplicationMappingDao().getWgAppMapping().any {
+                        com.celzero.bravedns.service.ProxyManager.isRpnProxy(it.proxyId)
+                    }) {
+                    Logger.w(LOG_TAG_BACKUP_RESTORE, "Backup requires RPN routing")
+                    return false
+                }
                 val oneTimeCount = runBlocking { reconcileSubscriptionEntriesAndCountOneTime(probeDb) }
                 if (oneTimeCount == null) {
                     Logger.w(

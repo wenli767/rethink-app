@@ -356,6 +356,15 @@ android {
             buildConfigField("int", "BASE_VERSION_CODE", appVersionCode.toString())
             vectorDrawables.useSupportLibrary = true
         }
+        // Separate UI with the upstream phone manifest, dependencies and engine.
+        create("redesign") {
+            dimension = "releaseType"
+            applicationId = "com.wenli767.rethink"
+            versionCode = appVersionCode
+            versionName = "0.5.9-ui.1"
+            buildConfigField("int", "BASE_VERSION_CODE", appVersionCode.toString())
+            vectorDrawables.useSupportLibrary = true
+        }
         create("tv") {
             dimension = "releaseType"
             minSdk = 24
@@ -368,6 +377,8 @@ android {
     sourceSets {
         getByName("main").res.directories.add("src/full/res")
         getByName("full").res.directories.clear()
+        getByName("redesign").manifest.srcFile("src/full/AndroidManifest.xml")
+        listOf("full", "tv").forEach { getByName(it).kotlin.directories.add("src/stock/kotlin") }
         maybeCreate("testPlayTv").kotlin.directories.add("src/testTvBilling/java")
         maybeCreate("testWebsiteTv").kotlin.directories.add("src/testTvBilling/java")
     }
@@ -412,7 +423,15 @@ tasks.withType<Test>().configureEach {
 }
 
 androidComponents {
+    beforeVariants(selector().withFlavor("releaseType" to "redesign")) { variant ->
+        variant.enable = ("releaseChannel" to "fdroid") in variant.productFlavors &&
+            variant.buildType in listOf("debug", "release")
+    }
     onVariants(selector().all()) { variant ->
+        if (variant.name == "fdroidRedesignDebug") {
+            // Test builds can coexist with official Rethink and the signed public fork.
+            variant.applicationId.set("com.wenli767.rethink.preview")
+        }
         if (!deGoogled) {
             val isRelease = variant.buildType == "release"
             val sourceFile = file(
@@ -706,3 +725,6 @@ dependencies {
     "playImplementation"(libs.googleFirebaseFirebaseCrashlytics)
     "playImplementation"(libs.googleFirebaseFirebaseCrashlyticsNdk)
 }
+
+configurations.named("redesignImplementation") { extendsFrom(configurations.getByName("fullImplementation")) }
+configurations.named("kspRedesign") { extendsFrom(configurations.getByName("kspFull")) }
