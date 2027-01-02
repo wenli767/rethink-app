@@ -1,0 +1,88 @@
+name: Publish Rethink UI 0.5.9-ui.1
+on:
+  push:
+    branches: ['publish/0.5.9-ui.1']
+permissions:
+  contents: write
+jobs:
+  prerelease:
+    if: github.repository == 'wenli767/rethink-app'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: wenli767/rethink-app
+      APK: Rethink-UI-0.5.9-ui.1-universal.apk
+      EXPECTED: d10edc3b68c4c9821bcc3db73f69b47143b9aac150d4797881a4b22edfd0043b
+      SOURCE: b7d3871384aeb17e99abe5ed4c8907d943c43a58
+      TAG: 0.5.9-ui.1
+    steps:
+      - name: Verify source and assemble the already signed APK
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(gh api "repos/$GH_REPO/git/commits/$SOURCE" --jq .tree.sha)" = '9d171d5e2166207872ff0bcfa8322e011ca96351'
+          while read -r oid; do
+            gh api "repos/$GH_REPO/git/blobs/$oid" --jq .content | base64 --decode >> "$APK"
+          done <<'BLOBS'
+          7322dc257286f2b75090cd18767fe660f42c682c
+          c532e55d71656c8d2d016026cb9597b4bcf640f9
+          973db81c52fdd15bde5fe95912a54b4d86e36216
+          cb2e020505da56cd273b65fd1cf6ff5fd269e6d0
+          13767d1b63e30725bbe37c57b0280cca134b1ae9
+          691e9ec9a7351db2d2cbf74c7e862d4f030ee5e1
+          7dd853958bd61249c156cf00c698c980324b7d7e
+          c4dfe98e7d2e6945e9b1cb41988c44e76ca70318
+          8ee43041e01f0e41e119017fe1f5797d02b2db4a
+          4f4162e50bdfe1e6f6151c51160e93ba2af37644
+          0ffd75f7a3a32a20efeccb5214825c0d19b4c13a
+          86fbf303d7df653076dcb76f8f8f4229f733c487
+          a7008b847bd0978caf450d26462c216a84c99f69
+          4df52feb3478a61c7d92f161440799440f09d2b9
+          f311a7cc4038ab97e6e642995198fc86eeca503e
+          3bcf75ff4b98537edfaf5bf508850a091445aa77
+          a0badfadd8b75ebb1ac6278e1833bff5b7c0f5d6
+          e769599117b5fb799755749ae48007248d9590b7
+          3197584a9ea4a44eb8841cf6c008d6732824f139
+          88a5ee1c2e7f1af81ec3ef60359a4761619ef089
+          89a2f7fa811b4863d6807d5f21966f702908ca0e
+          ed0af9cbb7377ab034e6774e8f4e13a79098c06f
+          4f89715791d243463b93a6dda5ea72e6ec91c25a
+          a7d6b4b7f23c056cf1f243b57ade93491aff5163
+          bdf764d2d51f3dbd4a42d6f296a00f3e30f70300
+          f12ac17bbd31f7595a9f551807ac4332c1da19de
+          2901606fe21d73ba3f720e696eb8a0ca45646b6e
+          bcb5c2e26fe0b07f20374045e69cc3ef0710974a
+          c33a119d0ac64e8ee29f61f3e84bd302d3b099c8
+          2f5cb6e5ddd6bce1e9394a6867168603b65f8891
+          c3c694859ab344c5c0ee97671cd992d4cf514ca5
+          b0f78890842284d54e564aee9a87945303046bab
+          7dc348e717f64911e945da2625c160436528c052
+          6ba3f1e2efbb3a81a724f6a111690065783f3903
+          2454455d2f8f3eda39400cfbf477aa2fde7886e8
+          a66be6a5ca51e239646de9e9841ca975ab544f02
+          a7082630ecf0eaf7dd922f0bcff5053417fac906
+          1b634b9829393fe0bf02dc5a249ef65d01cdfe07
+          f4f31cf9c90f1e798142b8930c20b57ba78ebc10
+          b1c4a409c822e9e5768393f644f40ffe3d4ffcbb
+          4d627da101868817ebe9120528f96df910b4c760
+          8d53c3238eaa9adfb18269f3ce5d556062111ad3
+          BLOBS
+          echo "$EXPECTED  $APK" | sha256sum -c -
+          unzip -tq "$APK"
+      - name: Publish verified preview and confirm the download
+        shell: bash
+        run: |
+          set -euo pipefail
+          cat > notes.md <<'NOTES'
+          First independent Rethink UI Android preview. The native Home screen and four-tab navigation use Rethink’s existing VPN, DNS, firewall, WireGuard and proxy services. RPN is disabled.
+          
+          Install the **universal APK** below. The debug-signed preview uses `com.wenli767.rethink.preview` and can be installed alongside official Rethink. Keep the official installation and its settings. Starting this preview’s VPN can replace the active VPN connection.
+          
+          **Testing only.** APK signatures and archive integrity were checked. Native Home rendering and Room database tests passed. Installation, traffic enforcement, backup restore and RPN inactivity still require device testing.
+          
+          SHA-256 `d10edc3b68c4c9821bcc3db73f69b47143b9aac150d4797881a4b22edfd0043b`
+          NOTES
+          gh release create "$TAG" "$APK" --target "$SOURCE" --title 'Rethink UI 0.5.9-ui.1' --notes-file notes.md --prerelease --latest=false
+          gh release download "$TAG" --pattern "$APK" --dir verify
+          echo "$EXPECTED  verify/$APK" | sha256sum -c -
